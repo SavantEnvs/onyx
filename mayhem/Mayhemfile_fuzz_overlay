@@ -1,0 +1,9 @@
+project: savantenvs/onyx
+target: fuzz_overlay
+testsuite:
+  - https://$MAYHEM_DOMAIN/$MAYHEM_PROJECT/$MAYHEM_TARGET/testsuite.tar
+  - file://mayhem/fuzz_overlay/testsuite
+cmds:
+  - cmd: /mayhem/fuzz_overlay
+    libfuzzer: true
+    timeout: 10

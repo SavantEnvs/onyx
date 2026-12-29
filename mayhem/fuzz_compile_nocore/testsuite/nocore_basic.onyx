@@ -1,0 +1,16 @@
+package main
+
+Pair :: struct (A: type_expr, B: type_expr) {
+    a: A;
+    b: B;
+}
+
+add :: (x: $T, y: T) -> T { return x + y; }
+
+main :: () {
+    p := Pair(i32, f32).{ 1, 2.0 };
+    r := add(p.a, 3);
+    s: ? i32;
+    t := [3] i32.{ 1, 2, 3 };
+    for i in 0 .. 3 { r += t[i]; }
+}

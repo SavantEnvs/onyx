@@ -1,0 +1,37 @@
+use core {*}
+use runtime
+
+runtime.vars.Onyx_Enable_Operator_Methods :: true
+
+main :: () {
+    Point :: struct {
+        x, y: i32;
+
+        __eq :: (p1, p2: Point) => {
+            return p1.x == p2.x && p1.y == p2.y;
+        }
+    }
+
+    p := Point.{1, 2};
+
+    if p == Point.{1, 2} {
+        println("If works!");
+    }
+
+    switch p {
+        case .{0, 0} ---
+        case .{1, 2} do println("Working!");
+    }
+
+    Vec :: struct {
+        x, y: i32;
+
+        __add :: (a, b: Vec) -> Vec {
+            return .{ a.x + b.x, a.y + b.y };
+        }
+    }
+
+    v := Vec.{1, 2};
+    v += Vec.{3, 4};
+    printf("{} {}\n", v.x, v.y);
+}

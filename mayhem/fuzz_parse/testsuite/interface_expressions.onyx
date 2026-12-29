@@ -1,0 +1,92 @@
+use core {*}
+use core.intrinsics.types
+use core.intrinsics.types { type_is_int, type_is_float }
+
+Addable :: interface (T: type_expr) {
+    t as T;
+    { t + t } -> T;
+}
+
+Numeric :: interface (T: type_expr) where type_is_int(T) || type_is_float(T) {}
+IntOnly :: interface (T: type_expr) where Numeric(T), !type_is_float(T) {
+    t as T;
+    { t & t } -> T;
+}
+
+Body :: interface (T: type_expr) { Addable(T); }
+Inverted :: interface (T: type_expr) { #not Addable(T); }
+Guarded :: interface (T: type_expr) where types.type_is_struct(T) {
+    t as T;
+    { t.items } -> T.ItemType;
+}
+Sized :: interface (T: type_expr, N: i32) where N > 0 {
+    t as T;
+    { t.items } -> [N] i32;
+}
+
+Item :: struct { items: [3] i32; }
+Convertible :: interface (T: type_expr) {
+    t as T;
+    { convert(t) } -> i32;
+    convert :: #match {}
+}
+#overload
+Convertible.convert :: (item: &Item) => item.items[0];
+
+convert_macro :: macro x => Convertible.convert(x)
+MacroConvertible :: interface (T: type_expr) {
+    t as T;
+    { convert_macro(t) } -> i32;
+}
+
+convert_item :: (item: $T) -> i32 where Convertible(&T) {
+    copy := item;
+    return Convertible.convert(&copy);
+}
+
+AlsoAddable :: Addable
+can_add :: Addable(i32)
+cannot_add :: !Addable(Item)
+#if Numeric(f32) && !Numeric(Item) {
+    selected :: true
+} else {
+    selected :: false
+}
+
+pick :: #match {
+    (_: $T) -> bool where IntOnly(T) && Addable(T) do return true; ,
+    (_: $T) -> bool do return false;
+}
+
+accept :: (v: $T/Sized(3)) -> i32 do return v.items[0];
+Box :: struct (T: type_expr) where types.type_is_int(T) || type_is_float(T) {
+    value: T;
+}
+Choice :: union (T: type_expr) where Numeric(T), T != i8 {
+    Value: T;
+}
+is_numeric :: (_: $T) -> bool {
+    #if Numeric(T) do return true;
+    else do return false;
+}
+
+main :: () {
+    assert(Convertible(&Item) && !Convertible(&i32), "pointer type arguments");
+    assert(MacroConvertible(&Item) && !MacroConvertible(&i32), "overload failure in a macro requirement");
+    assert(types.type_is_pointer(& &Item), "nested pointer type argument");
+    assert(convert_item(Item.{ .[7, 8, 9] }) == 7, "pointer to a polymorphic type in where");
+    assert(can_add && cannot_add && selected, "constant and static if");
+    assert(!Guarded(i32), "skip the dependent body when a prerequisite fails");
+    box := Box(i32).{42};
+    choice := Choice(f32).{ Value = 3.0f };
+    assert(box.value == 42 && choice.tag == .Value, "constrained aggregates");
+    assert(AlsoAddable(i32) && !AlsoAddable(Item), "alias");
+    assert(types.type_is_int(i32) && !types.type_is_int(f32), "qualified intrinsic");
+    assert(Body(Item) && !Inverted(Item), "validity is independent of truth");
+    assert(Sized(Item, 3) && !Sized(Item, 2) && !Sized(Item, 0), "value arguments");
+    assert(accept(Item.{ .[7, 8, 9] }) == 7, "implicit extra argument");
+    assert(is_numeric(1) && !is_numeric(Item.{}), "independent specializations");
+    assert(pick(42) && !pick(3.5f) && !pick(Item.{}), "overload fallback");
+    println(Addable(i32));
+    println(Addable(Item));
+}

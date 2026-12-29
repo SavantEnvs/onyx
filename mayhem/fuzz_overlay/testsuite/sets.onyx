@@ -1,0 +1,27 @@
+
+
+use core {*}
+
+main :: (args: [] cstr) {
+
+    S := set.Set.make(i32);
+
+    set.Set.insert(&S, 5);
+    set.Set.insert(&S, 5);
+    set.Set.insert(&S, 6);
+    for entry in S.entries do println(entry.value);
+
+    println(set.Set.has(&S, 5));
+
+    println("--------------");
+    set.Set.remove(&S, 5);
+    for entry in S.entries do println(entry.value);
+    println(set.Set.has(&S, 5));
+
+    z: set.Set(i32);
+    println(set.Set.has(&z, 1));
+    set.Set.insert(&z, 1);
+    println(set.Set.has(&z, 1));
+    set.Set.remove(&z, 1);
+    println(set.Set.has(&z, 1));
+}

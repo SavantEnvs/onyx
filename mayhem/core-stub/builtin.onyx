@@ -1,0 +1,132 @@
+// Minimal stand-in for core/builtin.onyx, used only by the fuzz_compile_nocore harness.
+//
+// The compiler always loads `core:builtin` (library_main.c, prime_pump) and then looks up the
+// names below in initialize_builtins (builtins.c). The real file imports the rest of core (`use core`,
+// core.memory, ...), which is not loaded when ONYX_OPTION_DISABLE_CORE is set, so a compile without
+// core would leave builtins.any_type etc. NULL. This file defines exactly the names the compiler
+// resolves, with no dependency on core, so every input reaches the checker with builtins in place.
+package builtin
+
+str     :: #type   [] u8;
+cstr    :: #type  [&] u8;
+dyn_str :: #type [..] u8;
+
+range :: struct {
+    low  : i32;
+    high : i32;
+    step : i32 = 1;
+}
+
+range32 :: range
+
+range64 :: struct {
+    low  : i64;
+    high : i64;
+    step : i64 = 1;
+}
+
+null :: cast(rawptr) 0
+
+null_proc :: () -> void #null ---
+
+null_str  :: str.{ null, 0 }
+
+#shared #thread_local context : OnyxContext;
+
+OnyxContext :: struct {
+    allocator      : Allocator;
+    temp_allocator : Allocator;
+    closure_allocate: (size: i32) -> rawptr;
+    assert_handler : (msg: str, site: CallSite) -> void;
+    thread_id      : i32;
+    user_data: rawptr;
+    user_data_type: type_expr;
+}
+
+Allocator :: struct {
+    data: rawptr;
+    func: (data: rawptr, action: AllocationAction, size: u32, align: u32, old_ptr: rawptr) -> rawptr;
+}
+
+AllocationAction :: enum {
+    Alloc;
+    Free;
+    Resize;
+}
+
+Optional :: union (Value_Type: type_expr) {
+    None: void;
+    Some: Value_Type;
+}
+
+Slice :: struct (T: type_expr) {
+    data: [&] T;
+    count: i32;
+}
+
+Array :: struct (T: type_expr) {
+    data: [&] T;
+    count: i32;
+    capacity: i32;
+    allocator: Allocator;
+}
+
+CallSite :: struct {
+    file   : str;
+    line   : u32;
+    column : u32;
+}
+
+any :: struct {
+    data: rawptr;
+    type: type_expr;
+}
+
+Code :: struct {
+    _: i32;
+}
+
+__initialize_data_segments :: () -> void ---
+
+__run_init_procedures :: () -> void ---
+
+__implicit_bool_cast :: #match -> bool {}
+
+__closure_block_allocate :: (size: i32) -> rawptr {
+    return context.closure_allocate(size);
+}
+
+__dispose_used_local :: #match -> void {}
+
+__For_Expansion_Flags :: enum #flags {
+    BY_POINTER  :: 1
+    NO_CLOSE    :: 2
+}
+
+__for_expansion :: #match -> void {}
+
+Link_Options :: struct {
+    stack_size      := 16 * 65536;
+    stack_alignment := 16;
+    null_reserve_size := 16;
+    import_memory := false;
+    import_memory_module_name := "";
+    import_memory_import_name := "";
+    export_memory := true;
+    export_memory_name := "memory";
+    export_func_table := true;
+    export_func_table_name := "__indirect_function_table";
+    memory_min_size := 1024;
+    memory_max_size := 65536;
+}
+
+package_id :: #distinct u32
+
+any_package :: cast(package_id) 0
+
+vararg :: #type &struct {
+    data:  rawptr;
+    count: i32;
+}
+
+#load "./link_options"

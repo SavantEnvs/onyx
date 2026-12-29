@@ -1,0 +1,5 @@
+// Stand-in for core/runtime/default_link_options.onyx (loaded by core:module, which is skipped here).
+// link_wasm_module (library_main.c) asserts that runtime.vars.link_options exists.
+package runtime.vars
+
+link_options :: Link_Options.{}

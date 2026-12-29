@@ -1,0 +1,7 @@
+Foo :: struct { a: i32; b: i64; }
+add :: (x: $T, y: T) -> T { return x + y; }
+main :: () {
+    f: Foo;
+    f.a = add(1, 2);
+    g := add(f.b, 3);
+}

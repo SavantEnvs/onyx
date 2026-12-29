@@ -1,0 +1,11 @@
+package main
+
+show :: (args: ..any) { }
+use_slice :: (s: [] i32) -> i32 { return s.count; }
+
+main :: () {
+    show(1, "two", 3.0);
+    x := use_slice(.[1, 2, 3]);
+    str_ := "hello";
+    y := str_.count;
+}
